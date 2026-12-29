@@ -77,7 +77,9 @@ def pull(job):
             title=x['title']
             author=x['authorString']
             university=x['authorList']['author'][0]['authorAffiliationDetailsList']['authorAffiliation'][0]['affiliation'].rstrip('.')
-            university=next((p.strip() for p in university.split(',') if re.search('Univers|Institute|Politec|College|Technische',p)),university.split(',')[0])+' · '+university.split(',')[-1].strip()
+            country=university.split(',')[-1].strip()
+            country={'USA':'Estados Unidos','Brazil':'Brasil','Germany':'Alemanha','Poland':'Polônia','Türkiye':'Turquia','Italy':'Itália','Spain':'Espanha','Japan':'Japão','South Korea':'Coreia do Sul','Switzerland':'Suíça','United Kingdom':'Reino Unido','India':'Índia'}.get(country,country)
+            university=next((p.strip() for pattern in ['Univers|Politec|Technische','Institute|College'] for p in university.split(',') if re.search(pattern,p)),university.split(',')[0])+' · '+country
             journal=x['journalInfo']['journal']['title']
             abstract=BeautifulSoup(x['abstractText'],'html.parser').get_text(' ',strip=True)
             date=x['firstPublicationDate']

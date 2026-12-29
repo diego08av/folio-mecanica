@@ -44,7 +44,7 @@ function articles(){
  let as=view==='saved'?Object.values(library):view==='read'?allArticles().filter(a=>progress[a.id]?.read):view==='library'?allArticles().filter(a=>libraryTab==='saved'?library[a.id]:libraryTab==='read'?progress[a.id]?.read:libraryTab==='rated'?progress[a.id]?.rating:libraryTab==='liked'?progress[a.id]?.like:libraryTab==='reading'?progress[a.id]?.started&&!progress[a.id]?.read:library[a.id]||progress[a.id]?.like||progress[a.id]?.rating||progress[a.id]?.started||progress[a.id]?.read):data.articles||[];
  if(collectionFilter==='papers')as=as.filter(a=>a.paper)
  if(category==='mechanical'&&region!=='all')as=as.filter(a=>(a.country==='Brasil')===(region==='br'))
- as=as.filter(a=>(category==='all'||a.category===category)&&(!query||(a.title+' '+(a.doi||'')+' '+(a.university||'')+' '+(a.country||'')+' '+titleOf(a)+' '+(topics[a.category]||'')+' '+(a.author||'')+' '+a.source+' '+a.summary).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&(collectionFilter!=='open'||hasOpenRights(a))&&(collectionFilter!=='short'||a.minutes<=5&&hasOpenRights(a))&&(collectionFilter!=='news'||!hasOpenRights(a)));
+ as=as.filter(a=>(category==='all'||a.category===category)&&(!query||(a.title+' '+(a.doi||'')+' '+(a.university||'')+' '+(a.country||'')+' '+(a.localizedSummary||'')+' '+titleOf(a)+' '+(topics[a.category]||'')+' '+(a.author||'')+' '+a.source+' '+a.summary).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&(collectionFilter!=='open'||hasOpenRights(a))&&(collectionFilter!=='short'||a.minutes<=5&&hasOpenRights(a))&&(collectionFilter!=='news'||!hasOpenRights(a)));
  const unique=new Map();for(const a of as){const key=a.title.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');if(!unique.has(key))unique.set(key,a)}as=[...unique.values()];
  if(sort==='rating')return as.sort((a,b)=>(progress[b.id]?.rating||0)-(progress[a.id]?.rating||0));if(sort==='recent'||category==='mechanical')return as.sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));as.sort((a,b)=>score(b)-score(a));const out=[];while(as.length){const pool=a=>hasOpenRights(a)===hasOpenRights(as[0]);let i=as.findIndex(a=>pool(a)&&out.slice(-2).every(x=>x.source!==a.source)&&out.slice(-1).every(x=>x.category!==a.category));if(i<0)i=as.findIndex(a=>pool(a)&&out.slice(-1).every(x=>x.category!==a.category));out.push(as.splice(i<0?0:i,1)[0])}return out;
 }
@@ -212,7 +212,7 @@ document.addEventListener('click',async e=>{
  else toast(/iPad|iPhone/.test(navigator.userAgent)?'No Safari, toque em Compartilhar e em Adicionar à Tela de Início.':'No menu do Chrome ou Edge, escolha Instalar aplicativo ou Adicionar à tela inicial.')
 })
 async function refresh(force=false){
- if(busy)return
+ if(busy||active||paperReading)return
  busy=true;error=''
  try{
   const response=await fetch('./daily.json',{cache:'no-cache'})
