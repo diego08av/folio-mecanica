@@ -19,6 +19,8 @@ assert size<750000000
 for a in data['articles']:
     assert a['doi'].lower() not in seen
     seen.add(a['doi'].lower())
+    titles={'10.3390/mi17111353':'Eletroerosão a fio assistida por computador para fabricar microssupercapacitores assimétricos em espiral de Mo@CoO//MoOₓ','10.3390/ma19224816':'Parâmetros de corte no fresamento de cerâmica de alumina com assistência ultrassônica para produzir canais estreitos'}
+    if a['doi'] in titles:a['localizedTitle']=a['localized']['title']=titles[a['doi']]
     assert a['license']=='CC BY 4.0' and a['rightsVerified'] and a['pages']>=4 and '▁' not in str(a)
     assert a['url']=='https://doi.org/'+a['doi']
     for path in paths(a):

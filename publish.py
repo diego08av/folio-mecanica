@@ -75,7 +75,10 @@ def save():
     idx.write_text(json.dumps(dict(updatedAt=dt.datetime.now(dt.timezone.utc).isoformat(),articles=sorted(items,key=lambda x:x['publishedAt'],reverse=True)),ensure_ascii=False,indent=1),'utf8')
 if __name__=='__main__':
     n=0
-    for a in sorted([json.loads(f.read_text()) for f in cache.glob('j*.json')],key=lambda x:(x['language']=='PT',x['publishedAt']),reverse=True):
+    candidates=sorted([json.loads(f.read_text()) for f in cache.glob('j*.json')],key=lambda x:x['publishedAt'],reverse=True)
+    br=[x for x in candidates if x['country']=='Brasil' and x['language']=='EN']
+    rest=[x for x in candidates if x['country']!='Brasil']
+    for a in [x for x in candidates if x['language']=='PT']+br[:1]+rest+br[1:]:
         a['title']=BeautifulSoup(html.unescape(a['title']),'html.parser').get_text()
         if re.search('concrete|argamassa|madeira|concreto|edificaç',a['title'],re.I):continue
         if a['doi'].lower() in known:continue

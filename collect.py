@@ -37,8 +37,9 @@ def brazil():
                     if any(d in str(t).lower() for d in known):continue
                     yield ('br','https://www.scielo.br'+a['href'].split('?')[0],t.td.get('data-date',str(y)))
             except Exception as e:print(journal,y,str(e)[:120])
-def world():
+def world(br=False):
     q='OPEN_ACCESS:Y AND LICENSE:"cc by" AND (TITLE:"milling" OR TITLE:"machining" OR TITLE:"gearbox" OR TITLE:"welding" OR TITLE:"turbine" OR TITLE:"friction stir" OR TITLE:"rolling bearing" OR TITLE:"centrifugal pump" OR TITLE:"rotor dynamics" OR TITLE:"metal additive manufacturing") AND NOT TITLE:"ball milling" sort_date:y'
+    if br:q=q.replace(' sort_date:y',' AND (AFF:Brazil OR AFF:Brasil) sort_date:y')
     r=requests.get('https://www.ebi.ac.uk/europepmc/webservices/rest/search',params={'query':q,'format':'json','resultType':'core','pageSize':60},timeout=60)
     r.raise_for_status()
     for x in r.json()['resultList']['result']:
@@ -47,6 +48,7 @@ def world():
         if 'research-article' not in x.get('pubTypeList',{}).get('pubType',[]):continue
         if re.search(r'concrete|correction|erratum|retract|dental|food|rice|wheat|powder into|dentin|tooth|teeth|molecular|bone|flour|grain milling|zirconia|prosthes|sugar|pharm|plant growth|tablet|coffee|corn|drug|maize',x['title'],re.I):continue
         if not re.search(r'welding|turbine|gearbox|machining|friction stir|rotor|metal additive|bearing|centrifugal pump|machinability|tool wear|end milling|face milling|milling of (?:ti|al|steel)|milling (?:process|force|cutter)',x['title'],re.I):continue
+        if br and not re.search(r'Brazil|Brasil',str(x.get('authorList','')),re.I):continue
         yield ('en',x,pid)
 def pull(job):
     kind,x,y=job
@@ -80,6 +82,14 @@ def pull(job):
             country=university.split(',')[-1].strip()
             country={'USA':'Estados Unidos','Brazil':'Brasil','Germany':'Alemanha','Poland':'Polônia','Türkiye':'Turquia','Italy':'Itália','Spain':'Espanha','Japan':'Japão','South Korea':'Coreia do Sul','Switzerland':'Suíça','United Kingdom':'Reino Unido','India':'Índia'}.get(country,country)
             university=next((p.strip() for pattern in ['Univers|Politec|Technische','Institute|College'] for p in university.split(',') if re.search(pattern,p)),university.split(',')[0])+' · '+country
+            for researcher in x['authorList']['author']:
+                for location in researcher.get('authorAffiliationDetailsList',{}).get('authorAffiliation',[]):
+                    aff=location.get('affiliation','')
+                    if re.search(r'\b(Brazil|Brasil)\b',aff,re.I):
+                        unit=next((part.strip() for part in aff.split(',') if re.search(r'Univers|Instituto|Centro Federal',part)),aff.split(',')[0])
+                        university=unit+' · Brasil'
+                        break
+                if university.endswith('· Brasil'):break
             journal=x['journalInfo']['journal']['title']
             abstract=BeautifulSoup(x['abstractText'],'html.parser').get_text(' ',strip=True)
             date=x['firstPublicationDate']
@@ -102,12 +112,15 @@ def pull(job):
         print('OK',slug,pages,title[:52])
     except Exception as e:print(kind,str(e)[:150])
 def collect():
-    for fn in [brazil,world]:
-        candidates=list(fn())
+    for fn in [brazil,lambda:world(True),world]:
+        try:candidates=list(fn())
+        except requests.RequestException as e:
+            print('Fonte indisponível',str(e)[:160])
+            continue
         with ThreadPoolExecutor(3) as pool:
             seen=set();jobs=[]
             for job in candidates:
                 key=str(job[1])[:200] if job[0]=='br' else job[1]['doi']
                 if key not in seen:seen.add(key);jobs.append(job)
-            list(pool.map(pull,jobs[:(35 if fn==brazil else 14) if os.getenv('SEED') else (18 if fn==brazil else 8)]))
+            list(pool.map(pull,jobs[:(35 if fn==brazil else 14) if os.getenv('SEED') else (18 if fn==brazil else 12)]))
 if __name__=='__main__' and 'fetch' in sys.argv:collect()

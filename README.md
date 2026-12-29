@@ -6,7 +6,7 @@ No Chrome do Android, use Instalar aplicativo ou Adicionar à tela inicial. No S
 
 ## Acervo
 
-O coletor procura artigos em português na SciELO (Matéria e Soldagem & Inspeção) e em inglês no Europe PMC com PDFs do arquivo aberto do PubMed Central. A seleção por título, idioma, instituição e licença é automática. A cobertura é parcial. O ano, o periódico e a instituição de pesquisa podem diferir do país de publicação.
+O coletor procura artigos em português na SciELO (Matéria e Soldagem & Inspeção) e em inglês no Europe PMC com PDFs do arquivo aberto do PubMed Central. A busca inclui uma consulta dedicada às afiliações brasileiras no Europe PMC. A seleção por título, idioma, instituição e licença é automática. A cobertura é parcial. O ano, o periódico e a instituição de pesquisa podem diferir do país de publicação.
 
 A edição diária tenta atualizar às 05h27 de Brasília. O horário efetivo depende da fila do GitHub Actions. O processamento inclui até dois novos trabalhos internacionais por execução. Abra o leitor para atualizar, ou toque na seta de atualização. A tela também verifica o índice a cada meia hora em primeiro plano. Uma busca pode não encontrar novos trabalhos. A agenda pode ser desativada pelo GitHub após 60 dias sem atividade no repositório. Para reativar, abra Actions → Biblioteca diária → Enable workflow.
 
