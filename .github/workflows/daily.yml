@@ -1,0 +1,57 @@
+name: Biblioteca diária
+on:
+  schedule:
+    - cron: '27 8 * * *'
+  workflow_dispatch:
+    inputs:
+      collect:
+        description: Buscar novos artigos
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: biblioteca
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ../translate-en_pt-1_9
+            ../archive
+          key: edition-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: edition-
+      - run: python restore.py
+      - if: github.event_name == 'schedule' || inputs.collect
+        run: |
+          python collect.py fetch
+          python publish.py
+        env:
+          LIMIT: '2'
+      - run: python check.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
