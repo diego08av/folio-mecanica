@@ -1,0 +1,16 @@
+Fólio 0.4 — third-party notices
+
+Article content keeps the individual licenses and attributions supplied in catalog.json and shown in the reader and exports. No ownership of third-party article content is claimed by Fólio.
+
+Google Developers/web.dev article text: Creative Commons Attribution 4.0.
+Google source-code examples and AndroidX software: Apache License 2.0. A complete copy is included as apache-2.0.txt in this application. Google code examples that are exported include a license appendix.
+Distill article: Creative Commons Attribution 2.0, Chris Olah and Shan Carter.
+MDN documentation: Creative Commons Attribution-ShareAlike 2.5, Mozilla Contributors; adaptations retain that license.
+
+Google ML Kit Translate is a Google SDK subject to its own applicable terms, not relicensed by Fólio. Translation attribution and usage guidelines: https://developers.google.com/ml-kit/language/translation/translation-terms
+Google SDK data disclosure: https://developers.google.com/ml-kit/android-data-disclosure
+Google Translate branding is used solely to attribute translation according to the published guidelines: https://docs.cloud.google.com/translate/attribution
+
+No affiliation with or endorsement by these organizations is implied.
+
+Global Voices articles are adapted from the Portuguese edition under CC BY 3.0. Author, source and translation credits are provided per article. https://globalvoices.org/about/global-voices-attribution-policy/

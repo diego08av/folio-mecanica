@@ -1,0 +1,5 @@
+beautifulsoup4>=4.12,<5
+requests>=2.32,<3
+PyMuPDF>=1.26,<2
+sentencepiece>=0.2,<1
+ctranslate2>=4.6,<5
