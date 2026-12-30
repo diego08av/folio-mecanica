@@ -5,6 +5,15 @@ from concurrent.futures import ThreadPoolExecutor
 root=Path('site')
 archive=Path('../archive')
 base='https://diego08av.github.io/folio-mecanica/'
+def fetch(url, timeout):
+    # Allow transient Pages errors to recover without dropping any papers.
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+    retry = Retry(total=4, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504))
+    with requests.Session() as session:
+        session.mount('https://', HTTPAdapter(max_retries=retry))
+        return session.get(url, timeout=timeout)
+
 def paths(a):
     slug=a['paper']
     assert re.fullmatch('j[0-9a-f]{15}',slug)
@@ -12,7 +21,7 @@ def paths(a):
 if __name__=='__main__':
     idx=root/'daily.json'
     initial=json.loads(idx.read_bytes())
-    prev=requests.get(base+'daily.json?run='+os.getenv('GITHUB_RUN_ID','local'),timeout=45)
+    prev=fetch(base+'daily.json?run='+os.getenv('GITHUB_RUN_ID','local'),timeout=45)
     if prev.status_code==404 and os.getenv('GITHUB_RUN_NUMBER')=='1':exit()
     prev.raise_for_status()
     data=prev.json()
@@ -22,7 +31,7 @@ if __name__=='__main__':
         if target.exists():return
         if (archive/path).exists():shutil.copyfile(archive/path,target)
         else:
-            r=requests.get(base+path,timeout=90)
+            r=fetch(base+path,timeout=90)
             r.raise_for_status()
             target.write_bytes(r.content)
     with ThreadPoolExecutor(4) as pool:
