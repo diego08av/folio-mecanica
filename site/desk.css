@@ -1,0 +1,75 @@
+/* A mesma mesa e o mesmo papel no índice e no livro. */
+body[data-stock=sepia] {
+ --bg:#f9f1df; --paper:var(--bg); --surface:#fcf7ec; --ink:#342a21;
+ --line:#d9cbb6; --accent:#80502a; --muted:#68594c; --soft:#ecdfc7;
+ --accent-soft:var(--soft)
+}
+body[data-stock=light] {
+ --bg:#fffefa; --surface:#fffefa; --paper:var(--bg); --ink:#242c29;
+ --accent:#386653; --muted:#52645b; --line:#deded4; --soft:#e7ece3; --accent-soft:var(--soft)
+}
+body[data-stock=dark] {
+ --bg:#26211c; --paper:var(--bg); --surface:#302a24; --ink:#eee4d5; --muted:#c0b29e;
+ --accent:#dfb36d; --line:#534739; --soft:#40362b; --accent-soft:var(--soft); --r4-desk:#201b17
+}
+.layout {--gutter:clamp(15px,1.9vw,34px);padding:var(--gutter) 0; background-attachment:fixed}
+.layout .sidebar {top:var(--gutter);bottom:var(--gutter);left:var(--gutter);width:calc(224px - var(--gutter));
+ background:linear-gradient(90deg,transparent 90%,#6b45221a 98%,#57341044),var(--paper);
+ border:0;border-radius:5px 0 0 5px;box-shadow:-3px 2px var(--line),-6px 5px 0 #254339,0 9px 18px #13080060;padding-inline:13px}
+.sidebar .brand{color:#0d3043;justify-content:center;gap:7px}
+body[data-stock=dark] .brand{color:var(--ink)}
+body[data-stock=dark] .brand img{content:url("./icon-night.svg")}
+.layout .main {
+ width:calc(100% - var(--gutter));margin-right:var(--gutter);
+ background:linear-gradient(90deg,#56320c35,transparent 24px),var(--paper);
+ border-radius:0 5px 5px 0;box-shadow:2px 2px var(--line),4px 4px var(--surface),6px 7px #254339,0 10px 25px #13080070;
+ padding-inline:clamp(24px,3vw,52px)
+}
+.main .topline .search{border-radius:5px}
+.layout .main .article-row,.layout .main .library-card{
+ background:var(--surface);border-radius:3px;
+ box-shadow:0 2px var(--paper),0 3px var(--line),0 6px 13px #3c230714
+}
+.layout .story .summary{font:17px/1.52 Georgia,serif}
+.layout .story .kicker{letter-spacing:.09em;font-size:11px}
+.layout .story .start-reading,.layout .regions button{border-radius:4px}
+.layout .story .start-reading{font:bold 16px Georgia,serif}
+.layout .nav button.active{background:var(--accent-soft);box-shadow:inset 3px 0 #b54026}
+.main .toolbar .tabs button.active{border-color:#b54026}
+@media(max-width:1150px){.layout .sidebar{width:calc(204px - var(--gutter))}}
+@media(max-width:700px){
+ .layout{--gutter:7px;padding-bottom:0}
+ .layout .main{margin-inline:var(--gutter);width:calc(100% - 2 * var(--gutter));padding:13px 12px 112px;border-radius:4px;background:var(--paper);min-height:100vh}
+ .layout .main .topline:before{content:'Fólio';background:url('./icon.svg') left center / 28px 28px no-repeat;padding-left:32px;color:#0d3043}
+ body[data-stock=dark] .layout .main .topline:before{color:var(--ink);background-image:url("./icon-night.svg")}
+ .layout .story .summary{font-size:16px}
+ .layout .main .article-row{padding-inline:14px}
+ .mobile-nav{background:var(--surface)}
+}
+@media(max-width:359px){.layout .main{padding-inline:8px}.layout .main .topline:before{font-size:23px}}
+
+.layout .main{position:relative}
+.layout .main::before{
+ content:"";position:absolute;top:-3px;right:clamp(21px,2vw,35px);width:16px;height:31px;
+ background:linear-gradient(90deg,#812617,#c54a30 15%,#9d321f 83%,#742419);
+ clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)
+}
+.layout .main .topline{padding-bottom:10px}
+.layout .main .toolbar{margin-top:0}
+.layout .main .feed-grid{margin-top:7px}
+.main .daily-line{padding:0 0 4px}
+.layout .main .list-heading{margin-bottom:3px}
+@media(max-width:700px){
+ .layout .main::before{display:none}
+ .layout .main .daily-line span{display:none}
+ .layout .toolbar .tabs button{min-height:45px}
+ .layout .main .feed-grid{margin-top:0}
+ .layout .main .topline{padding-bottom:6px}
+ .layout .main .article-row{padding-block:15px 8px}
+ .layout .story .article-open h2{font:normal 23px/1.12 Georgia,serif;letter-spacing:-.6px;margin-block:9px}
+ .layout .main .paper-filters{display:grid;grid-template-columns:1.3fr 1fr;gap:6px}
+ .layout .paper-filters .regions{margin:0;padding:2px;gap:0}
+ .layout .paper-filters .regions button{padding:0 4px;font-size:12px}
+ .layout .main .area-select{min-width:0;font-size:12px;padding-inline:4px;height:48px}
+}
+@media(max-width:359px){.layout .main .paper-filters{grid-template-columns:1fr}}

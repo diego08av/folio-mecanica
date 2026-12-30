@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#203e63"/><path fill="#fff8e6" d="M46 40H148V74H141Q137 50 114 50H83V91H103Q118 91 119 73H126V120H119Q117 101 103 101H83V132Q83 142 102 143V150H46V143Q61 142 61 132V58Q61 48 46 47Z"/><path d="M132 96H151V157L141.5 148L132 157Z" fill="#e8a14b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+ <title>Fólio</title>
+ <path fill="#0d3043" fill-rule="evenodd" d="M50 125V27q0-7 6-7L64 2h11v58h6V2h16v19h94l45 24v11H100v48h124v6l-45 29H102v115H50V125ZM69 164v6h26v-6zm0 27v6h26v-6zm0 27v6h26v-6zM18 65h14q2 0 2 2v9h14v20H34v10H17V67Z"/>
+ <rect x="42" y="51" width="45" height="75" rx="5" fill="#ed531b"/>
+</svg>

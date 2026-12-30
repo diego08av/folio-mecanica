@@ -1,6 +1,6 @@
 /* Fólio · mesa de leitura. The leaf is real reflowable text; the binding,
    grain, trim and light are decorative layers that never receive input. */
-.reader {
+body, .reader {
   --r4-size: var(--reader-size);
   --r4-height:100vh;
   --r4-desk: #64412e;
@@ -15,7 +15,7 @@
 :root[data-zoom=near] .reader {--r4-size:calc(var(--reader-size) * 1.17);--r4-pad:clamp(26px,2.8vw,48px)}
 .reader[data-paper=sepia]{--paper:#f9f1df;--surface:#fcf7ec;--ink:#342a21;--muted:#68594c;--accent:#80502a;--line:#d9cbb6;--soft:#ecdfc7}
 .reader[data-paper=dark]{--r4-edge:#55483a;--r4-glint:rgba(255,232,187,.035);--r4-shade:#100d0a88;--r4-desk:#201b17;--r4-leather:#3c3024}
-.reader.book-mode{
+.layout, .reader.book-mode{
   min-height:var(--r4-height);padding-bottom:1px;
   background:
    radial-gradient(ellipse at 32% 12%,#ffcf883d,transparent 61%),
@@ -25,7 +25,7 @@
    repeating-linear-gradient(180deg,#ffddbc06,#220e0021 172px,#341e1444 173px,#220e0022 174px,#f6d1aa14 175px),
    var(--r4-desk);
 }
-.reader.book-mode[data-paper=dark]{background-image:radial-gradient(ellipse at 30% 12%,#d2853c18,transparent 75%),linear-gradient(#120c0788,#120c0788),var(--r4-wood)}
+body[data-stock=dark] .layout, .reader.book-mode[data-paper=dark]{background-image:radial-gradient(ellipse at 30% 12%,#d2853c18,transparent 75%),linear-gradient(#120c0788,#120c0788),var(--r4-wood)}
 .reader.book-mode.is-immersive{background:var(--paper);padding:0}
 .reader .reader-bar{height:64px;min-height:64px;padding:0 clamp(12px,2vw,36px);gap:6px;z-index:18}
 .reader-bar>div:first-child .back{width:auto;font-size:13px;padding:0 8px}
