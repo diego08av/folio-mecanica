@@ -13,6 +13,7 @@ idx=Path('site/daily.json')
 items=json.loads(idx.read_text('utf8'))['articles'] if idx.exists() else []
 lic='https://creativecommons.org/licenses/by/4.0/'
 known={x['doi'].lower() for x in items}|{x['doi'].lower() for x in json.loads(Path('site/catalog.json').read_text('utf8'))['articles'] if x.get('paper')}
+known.update(d.lower() for d in json.loads(Path('editorial.json').read_bytes())['exclude'])
 def fetch(u):
     if not re.match(r'https://(?:www.scielo.br|pmc-oa-opendata.s3.amazonaws.com)/',u):raise ValueError(u)
     with requests.get(u,timeout=(10,35),stream=True) as r:
@@ -46,7 +47,7 @@ def world(br=False):
         pid=x.get('pmcid','')
         if not re.fullmatch('PMC[0-9]+',pid) or not x.get('doi') or x['doi'].lower() in known or x.get('license')!='cc by':continue
         if 'research-article' not in x.get('pubTypeList',{}).get('pubType',[]):continue
-        if re.search(r'concrete|correction|erratum|retract|dental|food|rice|wheat|powder into|dentin|tooth|teeth|molecular|bone|flour|grain milling|zirconia|prosthes|sugar|pharm|plant growth|tablet|coffee|corn|drug|maize',x['title'],re.I):continue
+        if re.search(r'pulmonary|tuberculosis|propeller flap|propeller-like|magnetic resonance|cancer|angiography|molecular rotor|surgery|clinical|blood|genome|transcriptom|disease|gene |lung|concrete|correction|erratum|retract|dental|food|rice|wheat|powder into|dentin|tooth|teeth|molecular|bone|flour|grain milling|zirconia|prosthes|sugar|pharm|plant growth|tablet|coffee|corn|drug|maize',x['title'],re.I):continue
         if not re.search(r'welding|turbine|gearbox|machining|friction stir|rotor|metal additive|bearing|centrifugal pump|machinability|tool wear|end milling|face milling|milling of (?:ti|al|steel)|milling (?:process|force|cutter)',x['title'],re.I):continue
         if br and not re.search(r'Brazil|Brasil',str(x.get('authorList','')),re.I):continue
         yield ('en',x,pid)

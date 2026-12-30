@@ -5,6 +5,17 @@ idx=root/'daily.json'
 data=json.loads(idx.read_bytes())
 basePapers=[x for x in json.loads((root/'catalog.json').read_bytes())['articles'] if x.get('paper')]
 seen={a['doi'].lower() for a in basePapers}
+editorial=json.loads(Path('editorial.json').read_bytes())
+for a in data['articles'][:]:
+    doi=a['doi']
+    if doi in editorial['exclude']:
+        for path in paths(a):(root/path).unlink()
+        data['articles'].remove(a)
+        continue
+    if doi in editorial['titles']:
+        a['localizedTitle']=a['localized']['title']=editorial['titles'][doi]
+        a['pinned']=True
+    if doi in editorial['summaries']:a['localizedSummary']=editorial['summaries'][doi]
 size=sum(f.stat().st_size for f in root.rglob('*') if f.is_file())
 # Preserve seed articles. Old additions remain available through the publisher DOI.
 seed=json.loads((root/'seed.json').read_bytes())
