@@ -105,7 +105,7 @@ def pull(job):
             text=[p.get_text() for p in doc]
             if len(''.join(text))<6000 or not re.search('Refer[eê]ncias|REFERENCES|References|BIBLIOGRAFIA',''.join(text[-6:]),re.I):return
             if doi.lower() not in re.sub(r'\s+','',text[0].lower()):raise ValueError('DOI mismatch')
-            if kind=='en' and not any(l.get('uri','').replace('http:','https:').rstrip('/')==lic.rstrip('/') for l in doc[0].get_links()) and not re.search(r'creativecommons.org/licenses/by/4.0',re.sub(r'\s+','',text[0])):raise ValueError('license')
+            if kind=='en' and not any(l.get('uri','').replace('http:','https:').rstrip('/')==lic.rstrip('/') for page in (doc[0],doc[-1]) for l in page.get_links()) and not re.search(r'creativecommons.org/licenses/by/4.0',re.sub(r'\s+','',text[0]+text[-1])):raise ValueError('license')
         record=dict(paper=slug,title=title,author=author,source=journal,university=university,doi=doi,summary=abstract,originalPdf=url,publishedAt=date,pages=pages,language='PT' if kind=='br' else 'EN',country='Brasil' if kind=='br' or university.endswith('Brazil') else university.split(' · ')[-1])
         (cache/(slug+'.pdf')).write_bytes(pdf)
         (cache/(slug+'.json')).write_text(json.dumps(record),'utf8')
