@@ -1,0 +1,29 @@
+{
+  "name": "folio-leitura-sync",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "FOLIO_ORIGIN": "https://diego08av.github.io"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIBRARIES",
+        "class_name": "Library"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Library"
+      ]
+    }
+  ]
+}

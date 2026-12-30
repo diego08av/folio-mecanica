@@ -149,3 +149,26 @@ body[data-theme=dark] .danger,body[data-theme=dark] [role=alert]{color:#ffa29a}
 .paper-filters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
 .area-select{background:var(--surface);color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:6px;font-size:14px;height:42px;max-width:55%}
 @media(max-width:650px){.area-select{max-width:100%;width:100%}.paper-filters .regions{margin-bottom:4px}}
+
+.paper-brief{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;font-size:14px;color:var(--muted)}
+.paper-brief details{min-width:0}
+.paper-brief summary{cursor:pointer;line-height:42px;font-weight:500}
+.paper-brief details>div{padding:5px 0 12px;line-height:1.5}
+.paper-brief details p{margin:4px 0}
+.paper-brief button[data-pdf]{flex:none;display:inline-flex;align-items:center;gap:7px;color:var(--accent);background:none;border:0;height:42px;font-weight:600;padding:0 6px}
+.paper-brief svg{width:17px;height:17px}
+.paper-brief summary:hover,.paper-brief button:hover{text-decoration:underline}
+.story:has(.paper-brief) .summary{margin:10px 0 2px}
+.story:has(.paper-brief) .kicker{font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;line-height:1.5}
+.story:has(.paper-brief) .kicker span{font-size:12px}
+.folio-modal .sync-choice{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px}
+.folio-modal .sync-choice input{width:18px;height:18px;flex-shrink:0;margin:0;accent-color:var(--accent)}
+.sync-panel [data-sync-state]{color:var(--accent);margin:6px 0;font-size:14px}
+
+.resume-strip{display:none}
+@media(max-width:1180px){
+ .feed .resume-strip{display:flex;align-items:center;width:100%;gap:12px;text-align:left;background:var(--accent-soft);color:var(--accent);font-size:12px;padding:12px 14px;margin:6px 0 10px;border:0;border-radius:9px}
+ .resume-strip span{min-width:0;flex:1}
+ .resume-strip svg{flex:none;width:19px;height:19px}
+ .resume-strip b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:600 15px Georgia,serif;color:var(--ink);margin-top:3px}
+}

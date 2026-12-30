@@ -2,7 +2,21 @@
 
 [Abrir a biblioteca](https://diego08av.github.io/folio-mecanica/)
 
-No Chrome do Android, use Instalar aplicativo ou Adicionar à tela inicial. No Safari do iPhone, abra Compartilhar e escolha Adicionar à Tela de Início. No PC, abra o link no navegador. O servidor local e o APK 0.5 são independentes desta edição web. Os dados pessoais de cada instalação ficam naquele navegador. Não há sincronização de histórico, notas ou perfis.
+No Chrome do Android, use Instalar aplicativo ou Adicionar à tela inicial. No Safari do iPhone, abra Compartilhar e escolha Adicionar à Tela de Início. No PC, abra o link no navegador. O servidor local e o APK 0.5 são independentes desta edição web. O perfil de visitante fica neste navegador. Contas podem optar por sincronização entre aparelhos.
+
+## Sincronizar PC e celular
+
+1. Abra sua conta no aparelho que já tem as leituras. Se a conta for local, escolha **Ativar sincronização**. Como visitante, marque **Sincronizar entre aparelhos** e **Ao criar, copiar minha leitura de visitante** antes de criar a conta. A cópia anterior do visitante é preservada.
+2. No outro aparelho, abra o mesmo link, toque no perfil, escolha **Entrar ou criar conta**, mantenha a sincronização marcada e use **Entrar** com os mesmos dados. Use uma senha forte e exclusiva. Nome e senha identificam a biblioteca em conjunto. Não há recuperação.
+3. Os marcadores do livro e PDF, as notas, os grifos, os salvos, avaliações, curtidas, dias, tempo e meta são atualizados quando o navegador está aberto. Quando houver conexão, o Fólio tenta enviar alterações em segundos e confere novos dados periodicamente. Para trocar de aparelho imediatamente, use **Sincronizar agora** antes de fechar o primeiro. A conta volta a pedir a senha se a página for recarregada.
+
+As edições offline são conciliadas na reconexão. Para alterações na mesma posição, prevalece o registro mais recente segundo os relógios dos aparelhos. Grifos diferentes são preservados. O tempo acumulado de cada aparelho é somado, inclusive quando ambos ficam lendo simultaneamente. A posição no livro usa o deslocamento por palavras e uma fração de leitura de reserva. O modo de rolagem usa a fração de leitura. O tamanho de fonte e o modo de leitura ficam em cada aparelho.
+
+O navegador cifra o conteúdo com AES-GCM antes do envio a um Cloudflare Worker. O nome e a senha não são transmitidos. O serviço recebe um identificador de acesso derivado das credenciais, o volume de dados e os metadados normais de conexão. A conta é local até ativar a sincronização. O servidor limita o pacote cifrado por biblioteca a cerca de 1,45 MB. Os PDFs não fazem parte do pacote.
+
+**Usar só neste aparelho** interrompe a sincronização neste navegador. **Excluir cópia da nuvem** remove a cópia remota e mantém as cópias locais. Para apagar tudo, exclua a cópia da nuvem primeiro e depois os dados de cada aparelho. Não limpe o navegador com alterações pendentes. Os arquivos exportados não são protegidos pela senha.
+
+A sincronização usa as cotas gratuitas da Cloudflare. Caso atinjam o limite, os dados permanecem no aparelho para outra tentativa. A conta do APK 0.5 e a de localhost não são transferidas automaticamente para a edição web.
 
 ## Seu perfil de leitura
 

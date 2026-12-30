@@ -1,6 +1,6 @@
-const cacheName='folio-mecanica-7'
+const cacheName='folio-mecanica-8'
 const scope=self.registration.scope
-const shell=['./','avatar.svg','index.html','app.js','papers.js','papers.css','reader4.js','reader4.css','capabilities.js','edition.css','style.css','lume.css','accounts.js','icon.svg','gravura.svg','catalog.json','daily.json','manifest.webmanifest','folio-192.png','folio-512.png','pdf.min.mjs','pdf.worker.min.mjs','google-translate.png','apache-2.0.txt']
+const shell=['./','avatar.svg','index.html','app.js','papers.js','papers.css','reader4.js','reader4.css','capabilities.js','edition.css','style.css','lume.css','accounts.js','sync.js','icon.svg','gravura.svg','catalog.json','daily.json','manifest.webmanifest','folio-192.png','folio-512.png','pdf.min.mjs','pdf.worker.min.mjs','google-translate.png','apache-2.0.txt']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(shell.map(s=>new URL(s,scope)))
