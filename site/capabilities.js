@@ -28,7 +28,7 @@ export function hasOpenRights(article) {
 }
 export const canTranslate = article => hasOpenRights(article) && article.allowTranslation === true;
 export function attribution(article, translated = false) {
-  if(notes.has(article))return 'Fólio • '+article.title+'. Referência: '+article.source+', '+article.url+'. '+article.changesNotice
+  if(notes.has(article))return 'Fólio • '+article.title+'. Referência: '+(article.reference||article.source)+', '+article.url+'. '+article.changesNotice
   return `“${article.title}”, ${article.author || article.source}. Original: ${article.url}. Licença: ${article.license || 'Direitos não verificados'}${article.licenseUrl ? ' — ' + article.licenseUrl : ''}. ${article.changesNotice || ''}${translated ? ' Tradução para português; consulte o original para conferir termos técnicos.' : ''} Sem afiliação ou endosso da fonte.`;
 }
 export function translationInput(article) {
