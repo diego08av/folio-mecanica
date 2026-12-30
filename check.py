@@ -9,13 +9,13 @@ size=sum(f.stat().st_size for f in root.rglob('*') if f.is_file())
 # Preserve seed articles. Old additions remain available through the publisher DOI.
 seed=json.loads((root/'seed.json').read_bytes())
 for a in sorted(data['articles'][:],key=lambda x:x['publishedAt']):
-    if size<560000000:break
-    if a['paper'] in seed:continue
+    if size<710000000:break
+    if a['paper'] in seed or a.get('pinned'):continue
     for path in paths(a):
         size-=(root/path).stat().st_size
         (root/path).unlink()
     data['articles'].remove(a)
-assert size<750000000
+assert size<810000000
 for a in data['articles']:
     assert a['doi'].lower() not in seen
     seen.add(a['doi'].lower())

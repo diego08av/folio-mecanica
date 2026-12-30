@@ -14,13 +14,13 @@ let prefs=load('prefs',{theme:'light',paper:'sepia',size:21,font:'serif'}),libra
 let history=load('history',{});
 let translations=load('translations',{}), translated=false, translationBusy=false, translationError='',pageIndex=0,translationGeneration=0;
 prefs={autoTranslate:true,readingMode:'book',dailyGoal:20,...prefs};
-let immersive=false,libraryTab='all',collectionFilter=true?'papers':'all',lastPageCount=1,resizeTimer,stableFraction=0;
+let immersive=false,libraryTab='all',collectionFilter='papers',lastPageCount=1,resizeTimer,stableFraction=0;
 let readingTime=load('reading-time',{totalSeconds:0,daily:{}}),lastReadingTick=Date.now();
 let catalog={articles:[],sources:[]};
 const hydrate=map=>Object.fromEntries(Object.entries(map).map(([id,a])=>[id,catalog.articles.find(c=>c.id===id)||(!a.ref&&enforcePolicy(a))]).filter(([,a])=>a));
 library=Object.fromEntries(Object.entries(library).map(([k,a])=>[k,enforcePolicy(a)]));
 history=Object.fromEntries(Object.entries(history).map(([k,a])=>[k,enforcePolicy(a)]));
-let data=load('feed',{articles:[],sources:[],updatedAt:null}),view='feed',category=true?'mechanical':'all',query='',limit=15,sort='selected',active=null,busy=false,error='',settings=false,scrollBefore=0;
+let data=load('feed',{articles:[],sources:[],updatedAt:null}),view='feed',category='mechanical',query='',limit=15,sort='selected',active=null,busy=false,error='',settings=false,scrollBefore=0;
 data.articles=(data.articles||[]).map(enforcePolicy);
 const date=s=>s?.length===4?s:s?new Date(s.length===10?s+'T12:00:00':s).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'}):'Sem data';
 const safeLink=s=>{try{const u=new URL(s);return /^https?:$/.test(u.protocol)?esc(u.href):'#'}catch{return '#'}};
@@ -43,16 +43,17 @@ function articles(){
  }
  let as=view==='saved'?Object.values(library):view==='read'?allArticles().filter(a=>progress[a.id]?.read):view==='library'?allArticles().filter(a=>libraryTab==='saved'?library[a.id]:libraryTab==='read'?progress[a.id]?.read:libraryTab==='rated'?progress[a.id]?.rating:libraryTab==='liked'?progress[a.id]?.like:libraryTab==='reading'?progress[a.id]?.started&&!progress[a.id]?.read:library[a.id]||progress[a.id]?.like||progress[a.id]?.rating||progress[a.id]?.started||progress[a.id]?.read):data.articles||[];
  if(collectionFilter==='papers')as=as.filter(a=>a.paper)
+ if(category==='mechanical'&&area)as=as.filter(a=>a.topic===area)
  if(category==='mechanical'&&region!=='all')as=as.filter(a=>(a.country==='Brasil')===(region==='br'))
- as=as.filter(a=>(category==='all'||a.category===category)&&(!query||(a.title+' '+(a.doi||'')+' '+(a.university||'')+' '+(a.country||'')+' '+(a.localizedSummary||'')+' '+titleOf(a)+' '+(topics[a.category]||'')+' '+(a.author||'')+' '+a.source+' '+a.summary).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&(collectionFilter!=='open'||hasOpenRights(a))&&(collectionFilter!=='short'||a.minutes<=5&&hasOpenRights(a))&&(collectionFilter!=='news'||!hasOpenRights(a)));
+ as=as.filter(a=>(category==='all'||a.category===category)&&(!query||(a.title+' '+(a.doi||'')+' '+(a.university||'')+' '+(a.topic||'')+' '+(a.country||'')+' '+(a.localizedSummary||'')+' '+titleOf(a)+' '+(topics[a.category]||'')+' '+(a.author||'')+' '+a.source+' '+a.summary).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&(collectionFilter!=='open'||hasOpenRights(a))&&(collectionFilter!=='short'||a.minutes<=5&&hasOpenRights(a))&&(collectionFilter!=='news'||!hasOpenRights(a)));
  const unique=new Map();for(const a of as){const key=a.title.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');if(!unique.has(key))unique.set(key,a)}as=[...unique.values()];
  if(sort==='rating')return as.sort((a,b)=>(progress[b.id]?.rating||0)-(progress[a.id]?.rating||0));if(sort==='recent'||category==='mechanical')return as.sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));as.sort((a,b)=>score(b)-score(a));const out=[];while(as.length){const pool=a=>hasOpenRights(a)===hasOpenRights(as[0]);let i=as.findIndex(a=>pool(a)&&out.slice(-2).every(x=>x.source!==a.source)&&out.slice(-1).every(x=>x.category!==a.category));if(i<0)i=as.findIndex(a=>pool(a)&&out.slice(-1).every(x=>x.category!==a.category));out.push(as.splice(i<0?0:i,1)[0])}return out;
 }
 function meta(a){return `<div class="meta"><span class="source">${esc(a.source)}</span><span>·</span><span>${date(a.publishedAt)}</span><span>·</span><span>${esc(a.language||'EN')}</span></div>`}
 function saveButton(a){return `<button class="icon-btn save ${library[a.id]?'saved':''}" data-save="${esc(a.id)}" aria-label="${library[a.id]?'Remover dos salvos':'Salvar artigo'}" aria-pressed="${Boolean(library[a.id])}">${icon('save')}</button>`}
 
-let region='all', paperReading=null
-const topics={mechanical:'Engenharia mecânica',engineering:'Engenharia',ai:'Inteligência artificial',science:'Ciência',environment:'Meio ambiente',culture:'Cultura',society:'Sociedade'}
+let area='',region='all', paperReading=null
+const topics={mechanical:'Engenharia mecânica',cinema:'Cinema',engineering:'Engenharia',ai:'Inteligência artificial',science:'Ciência',environment:'Meio ambiente',culture:'Cultura',society:'Sociedade'}
 const subjects=()=>Object.entries(topics).filter(([id])=>data.articles.some(a=>a.category===id))
 Object.assign(icons,{
  like:'<path d="M12 21 3.5 12.5C-2 6.5 6 0 12 6.5 18 0 26 6.5 20.5 12.5Z"/>',
@@ -77,7 +78,7 @@ function card(a,featured=false){
  const p=progress[a.id]||{},open=hasOpenRights(a),author=a.author&&a.author!==a.source?a.author+' · ':''
  return `<article class="${view==='library'?'library-card':featured?'featured':'article-row'}">
  <div class="story">${featured&&open?'<div class="print-art art-'+esc(a.category)+'" aria-hidden="true"></div>':''}
- <div class="kicker">${a.paper?'Artigo científico · '+a.pages+' págs.':esc(topics[a.category]||a.category)} <span>· ${open?(a.minutes||1)+' min':'Prévia'}${p.read?' · Lido':p.percent?' · '+Math.round(p.percent)+'%':''}</span></div>
+ <div class="kicker">${a.paper?esc(a.topic||'Artigo científico')+' · '+a.pages+' págs.':esc(topics[a.category]||a.category)} <span>· ${open?(a.minutes||1)+' min':'Prévia'}${p.read?' · Lido':p.percent?' · '+Math.round(p.percent)+'%':''}</span></div>
  <button class="article-open" data-open="${esc(a.id)}"><h2>${esc(titleOf(a))}</h2></button>
  <div class="article-byline">${esc(a.paper?a.university+' · '+a.source:a.editorial?'Análise Fólio · '+a.country+' · '+a.source:(a.country?a.country+' · ':'')+author+a.source)}${a.publishedAt?' · '+date(a.publishedAt):''}</div>
  <p class="summary">${esc(excerpt(a))}</p>${a.paper?paperDetails(a):''}</div>
@@ -85,14 +86,133 @@ function card(a,featured=false){
 }
 function categoriesView(){
  return '<div class="categories-grid">'+[...subjects(),['open','Artigos completos'],['short','Até 5 minutos']].map(([k,label])=>{
- const n=data.articles.filter(a=>k==='mechanical'?a.paper:k==='open'?hasOpenRights(a):k==='short'?a.minutes<=5&&hasOpenRights(a):a.category===k).length
+ const n=data.articles.filter(a=>k==='mechanical'?a.paper&&a.category===k:k==='open'?hasOpenRights(a):k==='short'?a.minutes<=5&&hasOpenRights(a):a.category===k).length
  return `<button class="category-card" data-discover="${k}"><div class="print-art art-${k}" aria-hidden="true"></div><h2>${label}</h2><span>${n} ${n===1?'artigo':'artigos'}${k==='mechanical'?' científicos':''}</span></button>`
  }).join('')+'</div>'
 }
+function duration(minutes){
+ return minutes<60?minutes+' min':Math.floor(minutes/60)+'h'+(minutes%60?String(minutes%60).padStart(2,'0'):'')
+}
+function notebook(){
+ return Object.entries(progress).flatMap(([id,p])=>(p.notes||[]).map(note=>({...note,id}))).sort((a,b)=>b.time-a.time)
+}
+function profileCard(compact=false){
+ const now=new Date(),daily=readingTime.daily,stats=realStats(),notes=notebook()
+ const day=offset=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-offset,12);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+ let days=0,week=0
+ for(let i=daily[day(0)]>=60?0:1;daily[day(i)]>=60;i++)days++
+ for(let i=0;i<=(now.getDay()+6)%7;i++)week+=daily[day(i)]||0
+ const minutes=Math.floor(week/60),goal=7*(prefs.dailyGoal||20),percent=Math.round(minutes*100/goal)
+ const counts={},started=allArticles().filter(a=>progress[a.id]?.started)
+ for(const a of started)counts[a.category]=(counts[a.category]||0)+1
+ const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3)
+ const name=user()||'Visitante',badge=stats.read>=30?'Leitor assíduo':stats.read>=5?'Leitor atento':'Explorador'
+ return '<section class="reader-profile">'+(compact?'':'<h3>Seu perfil de leitura</h3>')+
+ '<button class="profile-id" data-account><img src="./avatar.svg" alt=""><span><b>'+esc(name)+'</b><small>'+(days?days+(days===1?' dia de leitura':' dias seguidos'):user()?'Meu perfil':'Iniciar sessão')+'</small></span><em>'+badge+'</em></button>'+
+ '<div class="profile-totals"><span><b>'+stats.read+'</b>Lidos</span><span><b>'+duration(stats.totalMinutes)+'</b>De leitura</span><button data-notebook><b>'+notes.length+'</b>Grifos</button></div>'+
+ '<button class="weekly" data-nav="sources" title="Ajustar a meta diária"><span>Meta semanal <b>'+percent+'%</b></span><small>'+duration(minutes)+' de '+duration(goal)+'</small></button><progress aria-label="Meta semanal" max="100" value="'+Math.min(percent,100)+'"></progress>'+
+ '<div class="profile-group"><h4>Categorias mais lidas</h4>'+
+ (top.length?top.map(([key,count],i)=>{
+ const value=Math.round(count*100/started.length)
+ return '<button data-discover="'+esc(key)+'" class="topic-share"><span>'+(i+1)+'. '+esc(topics[key]||key)+' ('+value+'%)</span><i style="--slice:'+value+'%"></i><progress max="100" value="'+value+'" aria-label="'+esc(topics[key])+'"></progress></button>'
+ }).join(''):'<p>Comece a ler para ver seus temas favoritos.</p>')+
+ '</div><div class="profile-group"><h4>Suas últimas notas</h4>'+
+ (notes.length?notes.slice(0,3).map(noteButton).join('')+'<button class="small-link" data-notebook>Ver todos os grifos '+icon('arrow')+'</button>':'<p>Selecione uma passagem no livro para grifar ou comentar.</p>')+'</div></section>'
+}
+function noteButton(n){
+ return '<button class="note-link" data-note="'+n.time+'">'+icon('feed')+'<span>'+esc(n.note||n.quote)+'<small>'+esc(n.title)+'</small></span></button>'
+}
+function showNote(record){
+ const {id,quote,note,time,title,pt,anchor}=record
+ const d=modal(time?'Seu grifo':'Grifar e anotar','<p class="quote">'+esc(quote)+'</p><label>Nota pessoal<textarea maxlength="1500" rows="3" placeholder="O que você quer lembrar?">'+esc(note)+'</textarea></label><button class="primary" data-record>Salvar grifo</button>'+(time?'<button class="more" data-jump>Voltar ao trecho</button><button class="danger" data-remove>Apagar grifo</button>':''))
+ const commit=remove=>{
+   const list=(progress[id]?.notes||[]).filter(n=>n.time!==time)
+   if(!remove)list.push({quote,title,pt,anchor,time:Date.now(),note:d.querySelector('textarea').value.trim()})
+   const updated={...progress,[id]:{...progress[id],notes:list}}
+   if(!persist('progress',updated))return
+   progress=updated;d.close()
+   if(active)paintHighlights()
+   else render()
+   toast(remove?'Grifo apagado.':'Grifo salvo.')
+ }
+ d.querySelector('[data-record]').onclick=()=>commit(false)
+ if(time){
+   d.querySelector('[data-remove]').onclick=()=>commit(true)
+   d.querySelector('[data-jump]').onclick=async()=>{
+    d.close()
+    if(!find(id))return toast('Este artigo saiu da edição atual.')
+    await openArticle(id,true,pt)
+    if(active?.id!==id)return
+    if(prefs.readingMode==='book'){
+      const a=readingArticle(),pages=paginateBlocks([{type:'heading',text:a.title},...articleBlocks(a)],prefs.size,innerWidth<900,immersive)
+      const i=pages.findIndex(p=>p.some(b=>b.text.includes(quote.slice(0,55))))
+      mapBookFraction(i>=0?(i+.01)/pages.length:anchor)
+      renderReader()
+    }else requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const node=[...document.querySelectorAll('.reader-body>*')].find(p=>p.textContent.includes(quote))
+      if(node)node.scrollIntoView({block:'center'})
+      else restoreScroll(anchor)
+    }))
+   }
+ }
+}
+function paintHighlights(){
+ if(!globalThis.CSS?.highlights||!window.Highlight)return
+ const marks=new Highlight()
+ for(const n of progress[active?.id]?.notes||[]){
+   for(const el of document.querySelectorAll('.reader:not(.r4-probe) .reader-body>*')){
+     const node=el.firstChild
+     if(node?.nodeType!==3)continue
+     const i=node.data.indexOf(n.quote)
+     if(i<0)continue
+     const range=new Range()
+     range.setStart(node,i);range.setEnd(node,i+n.quote.length)
+     marks.add(range)
+   }
+ }
+ CSS.highlights.set('folio',marks)
+}
+document.addEventListener('selectionchange',()=>{
+ const selection=getSelection(),text=selection?.toString().trim()
+ document.querySelector('.save-mark')?.remove()
+ if(!active||!text||selection.isCollapsed||$('dialog[open]'))return
+ const range=selection.getRangeAt(0)
+ const node=range.startContainer.parentElement?.closest('.reader-body')
+ if(!node||!node.contains(range.endContainer))return
+ const rect=range.getBoundingClientRect()
+ const button=document.createElement('button')
+ button.className='save-mark'
+ button.textContent='Grifar e anotar'
+ button.style.left=Math.max(8,Math.min(innerWidth-158,rect.left))+'px'
+ button.style.top=Math.max(8,Math.min(innerHeight-55,rect.top>80?rect.top-54:rect.bottom+6))+'px'
+ const record={id:active.id,title:titleOf(active),quote:text.slice(0,1500),note:'',pt:translated,anchor:currentFraction()}
+ button.onpointerdown=e=>e.preventDefault()
+ button.onclick=()=>{selection.removeAllRanges();button.remove();showNote(record)}
+ document.body.append(button)
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.hasAttribute('data-profile')){
+   const d=modal('Seu perfil de leitura',profileCard(true))
+   d.classList.add('profile-popup')
+   d.addEventListener('click',ev=>{if(ev.target.closest('.reader-profile button'))d.close()})
+ }
+ if(b.hasAttribute('data-notebook')){
+   const list=notebook()
+   const d=modal('Grifos e notas',list.map(noteButton).join('')||'<p>Selecione um trecho no livro e toque em Grifar e anotar.</p>')
+   d.onclick=ev=>{if(ev.target.closest('[data-note]'))d.close()}
+ }
+ if(b.dataset.note){
+   const n=notebook().find(x=>x.time===+b.dataset.note)
+   if(n)showNote(n)
+ }
+})
+
 function rail(){
  const st=realStats(),goal=prefs.dailyGoal||20
  const recent=allArticles().filter(a=>progress[a.id]?.started&&!progress[a.id]?.read).sort((a,b)=>String(progress[b.id].updatedAt).localeCompare(progress[a.id].updatedAt))
- return `<aside class="rail"><div class="rail-box"><h3>Leitura de hoje</h3><strong>${st.minutes} de ${goal} min</strong><div class="reading-meter"><span style="width:${Math.min(100,st.minutes/goal*100)}%"></span></div><button class="small-link" data-nav="sources">Ajustar meta ${icon('arrow')}</button></div>
+ return `<aside class="rail"><div class="rail-box">${profileCard()}</div>
  ${recent.length?'<div class="rail-box"><h3>Continue lendo</h3>'+recent.slice(0,3).map(a=>`<button class="continue" data-open="${esc(a.id)}">${esc(titleOf(a))}<small>${Math.round(progress[a.id].percent)}% lido</small></button>`).join('')+'</div>':''}
  <div class="rail-box"><h3>Na biblioteca</h3>${[['saved','Salvos',st.saved],['liked','Curtidos',Object.values(progress).filter(p=>p.like).length],['rated','Avaliados',Object.values(progress).filter(p=>p.rating).length],['read','Concluídos',st.read]].map(([k,t,n])=>`<button class="shelf" data-shelf="${k}">${t}<strong>${n}</strong></button>`).join('')}</div></aside>`
 }
@@ -100,15 +220,17 @@ function render(){
  if(active||paperReading)return
  const restoreSearch=document.activeElement?.id==='search'?document.activeElement.selectionStart:null;const list=articles(), titles={library:'Biblioteca',saved:'Salvos',categories:'Explorar temas',sources:'Ajustes e fontes'}
  const filters=`<div class="toolbar"><div class="tabs" role="group" aria-label="Filtrar assunto">${[['all','Para você'],...subjects()].map(([k,label])=>`<button class="${category===k?'active':''}" data-category="${k}" aria-pressed="${category===k}">${label}</button>`).join('')}</div></div>`
+ const fields=[...new Set(data.articles.filter(a=>a.category==='mechanical'&&a.topic).map(a=>a.topic))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+ const selector=fields.length&&category==='mechanical'?'<select class="area-select" aria-label="Área de engenharia"><option value="">Todas as áreas</option>'+fields.map(t=>'<option '+(area===t?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>':''
  const regions=category==='mechanical'?'<div class="regions" role="group" aria-label="Região">'+[['all','Todos'],['br','Brasil'],['world','Mundo']].map(([k,v])=>'<button data-region="'+k+'" aria-pressed="'+(region===k)+'">'+v+'</button>').join('')+'</div>':''
- const feed=(category==='mechanical'?'<div class="daily-line"><b>'+list.filter(a=>a.paper).length+' artigos científicos</b><span>'+(data.updatedAt?'Acervo de '+date(data.updatedAt):'Atualizando acervo…')+'</span><button data-install>Instalar no celular</button></div>':'')+regions+`<div class="list-heading"><select id="collection" aria-label="Tipo de leitura">${[['all','Todos os artigos'],...(['all','mechanical'].includes(category)?[['papers','Artigos científicos']]:[]),['open','Textos completos'],['short','Até 5 minutos']].map(([k,label])=>`<option value="${k}" ${collectionFilter===k?'selected':''}>${label}</option>`).join('')}</select>
- <select id="sort" aria-label="Ordenar leituras">${[...(category==='mechanical'?[[sort==='recent'?'recent':'selected','Mais recentes']]:[['selected','Seleção Fólio'],['recent','Mais recentes']]),['rating','Minhas notas']].map(([k,label])=>`<option value="${k}" ${sort===k?'selected':''}>${label}</option>`).join('')}</select></div>`+
- (list.length?list.slice(0,limit).map((a,i)=>card(a,i===0)).join('')+(list.length>limit?'<button class="more" data-action="more">Mais artigos</button>':''):busy?'<div class="loading" role="status">Buscando leituras…</div>':'<div class="empty"><h2>Nenhum artigo encontrado</h2><button class="primary" data-action="clear">Limpar filtros</button></div>')
+ const feed=(['mechanical','cinema'].includes(category)?'<div class="daily-line"><b>'+list.filter(a=>a.paper).length+' artigos científicos</b><span>'+(data.updatedAt?'Acervo de '+date(data.updatedAt):'Atualizando acervo…')+'</span><button data-install>Instalar no celular</button></div>':'')+'<div class="paper-filters">'+regions+selector+'</div>'+`<div class="list-heading"><select id="collection" aria-label="Tipo de leitura">${[['all','Todos os artigos'],...(['all','mechanical','cinema'].includes(category)?[['papers','Artigos científicos']]:[]),['open','Textos completos'],['short','Até 5 minutos']].map(([k,label])=>`<option value="${k}" ${collectionFilter===k?'selected':''}>${label}</option>`).join('')}</select>
+ <select id="sort" aria-label="Ordenar leituras">${[...(['mechanical','cinema'].includes(category)?[[sort==='recent'?'recent':'selected','Mais recentes']]:[['selected','Seleção Fólio'],['recent','Mais recentes']]),['rating','Minhas notas']].map(([k,label])=>`<option value="${k}" ${sort===k?'selected':''}>${label}</option>`).join('')}</select></div>`+
+ (list.length?list.slice(0,limit).map((a,i)=>card(a,false)).join('')+(list.length>limit?'<button class="more" data-action="more">Mais artigos</button>':''):busy?'<div class="loading" role="status">Buscando leituras…</div>':'<div class="empty"><h2>Nenhum artigo encontrado</h2><button class="primary" data-action="clear">Limpar filtros</button></div>')
  $('#app').innerHTML=`<div class="layout"><aside class="sidebar"><div class="brand"><img width="38" height="42" src="./icon.svg" alt="">Fólio</div>
  <nav class="nav" aria-label="Navegação principal">${nav()}</nav>
  <div class="sidebar-bottom"><button data-account class="account">${icon('person')}${esc(user()||'Entrar ou criar conta')}</button></div></aside>
  <main class="main"><header class="topline">${view==='sources'||view==='categories'?'':`<label class="search">${icon('search')}<input type="search" id="search" aria-label="Buscar artigos" placeholder="Buscar artigos, autores ou temas" value="${esc(query)}"></label>`}
- <div class="top-actions"><button class="theme-label" data-action="theme" aria-label="Alternar tema">${icon('sun')}${prefs.theme==='dark'?'Tema claro':'Tema escuro'}</button><button class="icon-btn" data-action="refresh" aria-label="Atualizar feed" ${busy?'disabled':''}>${icon('refresh')}</button><button class="icon-btn mobile-account" data-account aria-label="Minha conta">${icon('person')}</button></div></header>
+ <div class="top-actions"><button class="theme-label" data-action="theme" aria-label="Alternar tema">${icon('sun')}${prefs.theme==='dark'?'Tema claro':'Tema escuro'}</button><button class="icon-btn" data-action="refresh" aria-label="Atualizar feed" ${busy?'disabled':''}>${icon('refresh')}</button><button class="icon-btn mobile-account" data-profile aria-label="Seu perfil de leitura">${icon('person')}</button></div></header>
  ${view==='feed'?'<h1 class="sr">Artigos</h1>':'<section class="intro"><h1>'+titles[view]+'</h1></section>'}
  ${view==='sources'?sourcesView():view==='categories'?categoriesView():view==='library'?libraryView():(view==='feed'?filters:'')+'<div class="feed-grid"><section class="feed">'+feed+'</section>'+rail()+'</div>'}
  ${error?'<div class="notice" role="status">'+esc(error)+'</div>':''}</main></div>
@@ -175,7 +297,7 @@ function renderReader(){
  $('#app').innerHTML='<div class="reader '+(book?'book-mode':'')+(immersive?' is-immersive':'')+'" data-paper="'+prefs.paper+'"><div class="progress-line" id="progress-line"></div><header class="reader-bar"><div><button class="back" data-action="back" aria-label="Voltar">'+icon('back')+'<span>Voltar</span></button></div><span class="reader-source">'+esc(active.source)+' · Fólio</span><div>'+saveButton(active)+'<button class="icon-btn fullscreen-toggle" data-action="fullscreen" aria-label="Ler em tela cheia" aria-pressed="'+immersive+'">'+icon('fullscreen')+'</button><button class="reader-translate" data-action="translate" '+(!canTranslate(active)||translationBusy?'disabled':'')+' aria-label="'+(translated?'Mostrar original':'Traduzir para português')+'">'+(translationBusy?'Traduzindo…':translated?'Original':'PT-BR')+'</button><button class="aa" data-action="settings" aria-label="Ajustes de leitura" aria-expanded="'+settings+'">Aa</button><button class="icon-btn" data-action="export-article" aria-label="Exportar artigo" '+(!open?'disabled':'')+'>'+icon('external')+'</button></div></header><div class="reader-mode-switch" role="group" aria-label="Modo de leitura"><button data-reader-mode="book" aria-pressed="'+book+'">Livro</button><button data-reader-mode="scroll" aria-pressed="'+!book+'">Rolagem</button></div><div class="reader-context"><span>'+'<a target="_blank" rel="noopener noreferrer" href="'+safeLink(active.url)+'">'+esc(active.author||active.source)+' ↗</a>'+'</span><span>'+(translated?esc(a.translationProvenance||'Versão em português'):open?esc(active.source):'Prévia')+'</span></div>'+(translationError?'<div class="notice translation-notice" role="status">'+esc(translationError)+'</div>':'')+(translated&&a.translationProvider==='google'?'<div class="translation-branding"><a href="https://translate.google.com" target="_blank" rel="noopener noreferrer"><img src="./google-translate.png" alt="Powered by Google Translate"></a><span>Tradução automática no aparelho. Pode conter imprecisões.</span></div>':'')+content+'<section class="reader-attribution">'+interactions(active)+'<p>'+esc(open?attribution(active,translated):active.contentNotice)+'</p><a href="'+safeLink(active.url)+'" target="_blank" rel="noopener noreferrer">Consultar fonte ↗</a>'+(open&&active.licenseUrl?' <a href="'+safeLink(active.licenseUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(active.license)+'</a>':'')+'<button data-action="read">'+(progress[active.id]?.read?'✓ Marcado como lido':'Marcar como lido')+'</button></section><div class="reader-progress"><span>'+esc(a.source)+'</span><span id="percent"></span></div></div>';
  if(active.paper&&!immersive){const button=document.createElement('button');button.textContent='PDF';button.dataset.paperView='1';button.title='Abrir páginas completas com figuras, equações e tabelas';$('.reader-mode-switch').append(button)}
  if(!canTranslate(active)||/^pt/i.test(active.language))$('.reader-translate')?.remove();if(!open)$('[data-action="export-article"]')?.remove();if(immersive){const controls=document.createElement('div');controls.className='immersive-controls';controls.innerHTML='<button class="fullscreen-toggle" data-action="fullscreen" aria-label="Sair da tela cheia">'+icon('fullscreen')+'</button><button class="aa" data-action="settings" aria-label="Ajustes de leitura" aria-expanded="'+settings+'">Aa</button><button data-reader-mode="'+(book?'scroll':'book')+'" aria-label="'+(book?'Usar rolagem contínua':'Usar páginas')+'">'+icon(book?'feed':'book')+'</button></div>';$('.reader').append(controls)}
- if(settings)showSettings();if(book){const percent=(pageIndex+Math.min(spread,pages.length-pageIndex))/pages.length*100;setProgress(percent);progress[active.id]={...progress[active.id],percent,pageIndex,anchorFraction:stableFraction,started:true,updatedAt:new Date().toISOString()};persist('progress',progress); }else updateProgress(false);
+ queueMicrotask(paintHighlights);if(settings)showSettings();if(book){const percent=(pageIndex+Math.min(spread,pages.length-pageIndex))/pages.length*100;setProgress(percent);progress[active.id]={...progress[active.id],percent,pageIndex,anchorFraction:stableFraction,started:true,updatedAt:new Date().toISOString()};persist('progress',progress); }else updateProgress(false);
 }
 function setProgress(percent){$('#percent')&&($('#percent').textContent=Math.round(percent)+'%');$('#progress-line')&&($('#progress-line').style.width=percent+'%')}
 async function ensureTranslation(userGesture=true){
@@ -288,11 +410,11 @@ async function refresh(force=false){
 }
 let progressTimer;
 function updateProgress(write=true){if(!active||$('.paper-view')||prefs.readingMode==='book')return;const percent=currentFraction()*100;stableFraction=percent/100;$('#percent')&&( $('#percent').textContent=Math.round(percent)+'%');$('#progress-line')&&($('#progress-line').style.width=percent+'%');if(write){progress[active.id]={...progress[active.id],percent,anchorFraction:stableFraction,started:true,updatedAt:new Date().toISOString()};clearTimeout(progressTimer);progressTimer=setTimeout(()=>persist('progress',progress),220)}}
-function back(){persist('progress',progress);if(immersive)exitFullscreenPlatform();immersive=false;translationGeneration++;active=null;settings=false;render();requestAnimationFrame(()=>window.scrollTo(0,scrollBefore))}
+function back(){document.querySelector('.save-mark')?.remove();persist('progress',progress);if(immersive)exitFullscreenPlatform();immersive=false;translationGeneration++;active=null;settings=false;render();requestAnimationFrame(()=>window.scrollTo(0,scrollBefore))}
 function exportData(){const references=items=>Object.fromEntries(Object.entries(items).map(([id,a])=>[id,{title:a.title,url:a.url,author:a.author,source:a.source}]));const json=JSON.stringify({version:4,library:references(library),history:references(history),progress,prefs,readingTime},null,2);if(isAndroid()){nativeCall('exportArticle',['Folio biblioteca',json,'json']).then(()=>toast('Biblioteca exportada.')).catch(e=>toast(e.message));return}const blob=new Blob([json],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='folio-biblioteca.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Biblioteca exportada como JSON.')}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.paperView&&active?.paper)return paperViewer(active,true);if(b.dataset.pdf){const article=find(b.dataset.pdf);if(article?.paper)downloadPaper(article,true).then(()=>{if(isAndroid())toast('PDF salvo.')}).catch(e=>toast(e.message));return}if(b.dataset.region){region=b.dataset.region;limit=15;render();return}if(b.dataset.nav||b.dataset.category||b.dataset.discover||b.dataset.action==='clear')region='all';if(b.dataset.save)return save(b.dataset.save);if(b.dataset.open)return openArticle(b.dataset.open);if(b.dataset.libraryTab||b.dataset.shelf){view='library';query='';category='all';collectionFilter='all';libraryTab=b.dataset.libraryTab||b.dataset.shelf;render();return}if(b.dataset.collection){collectionFilter=collectionFilter===b.dataset.collection?'all':b.dataset.collection;render();return}if(b.dataset.discover){view='feed';category=Object.keys(topics).includes(b.dataset.discover)?b.dataset.discover:'all';collectionFilter=category==='mechanical'?'papers':['open','short'].includes(b.dataset.discover)?b.dataset.discover:'all';query='';render();window.scrollTo(0,0);return}if(b.dataset.uiTheme){prefs.theme=b.dataset.uiTheme;persist('prefs',prefs);applyPrefs();render();return}if(b.dataset.readerMode)return setReadingMode(b.dataset.readerMode);if(b.dataset.nav){$('#toast').style.display='none';collectionFilter='all';libraryTab='all';view=b.dataset.nav;query='';category='all';limit=15;render();window.scrollTo(0,0);return}if(b.dataset.category){category=b.dataset.category;collectionFilter=category==='mechanical'?'papers':'all';limit=15;render();return}if(b.dataset.paper){prefs.paper=b.dataset.paper;persist('prefs',prefs);$('.reader').dataset.paper=prefs.paper;showSettings();return}switch(b.dataset.action){case'fullscreen':setImmersive(!immersive);break;case'translate':ensureTranslation(true);break;case'previous-page':turnPage(-1);break;case'next-page':turnPage(1);break;case'export-article':openExport();break;case'close-export':$('.export-panel')?.remove();break;case'pdf':exportArticle('pdf');break;case'markdown':exportArticle('md');break;case'refresh':refresh(true);break;case'theme':prefs.theme=prefs.theme==='dark'?'light':'dark';persist('prefs',prefs);applyPrefs();render();break;case'more':limit+=15;{const y=scrollY;render();window.scrollTo(0,y)}break;case'back':back();break;case'settings':settings=!settings;showSettings();break;case'read':history[active.id]=active;persist('history',history);progress[active.id]={...progress[active.id],read:!progress[active.id]?.read};persist('progress',progress);b.textContent=progress[active.id].read?'✓ Marcado como lido':'Marcar como lido';break;case'clear':query='';category='all';collectionFilter='all';render();break;case'feed':view='feed';render();break;case'export':exportData();break}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.paperView&&active?.paper)return paperViewer(active,true);if(b.dataset.pdf){const article=find(b.dataset.pdf);if(article?.paper)downloadPaper(article,true).then(()=>{if(isAndroid())toast('PDF salvo.')}).catch(e=>toast(e.message));return}if(b.dataset.region){region=b.dataset.region;area='';limit=15;render();return}if(b.dataset.nav||b.dataset.category||b.dataset.discover||b.dataset.action==='clear'){region='all';area=''}if(b.dataset.save)return save(b.dataset.save);if(b.dataset.open)return openArticle(b.dataset.open);if(b.dataset.libraryTab||b.dataset.shelf){view='library';query='';category='all';collectionFilter='all';libraryTab=b.dataset.libraryTab||b.dataset.shelf;render();return}if(b.dataset.collection){collectionFilter=collectionFilter===b.dataset.collection?'all':b.dataset.collection;render();return}if(b.dataset.discover){region='all';limit=15;view='feed';category=Object.keys(topics).includes(b.dataset.discover)?b.dataset.discover:'all';collectionFilter=['mechanical','cinema'].includes(category)?'papers':['open','short'].includes(b.dataset.discover)?b.dataset.discover:'all';query='';render();window.scrollTo(0,0);return}if(b.dataset.uiTheme){prefs.theme=b.dataset.uiTheme;persist('prefs',prefs);applyPrefs();render();return}if(b.dataset.readerMode)return setReadingMode(b.dataset.readerMode);if(b.dataset.nav){$('#toast').style.display='none';collectionFilter='all';libraryTab='all';view=b.dataset.nav;query='';category='all';limit=15;render();window.scrollTo(0,0);return}if(b.dataset.category){category=b.dataset.category;query='';collectionFilter=['mechanical','cinema'].includes(category)?'papers':'all';limit=15;render();return}if(b.dataset.paper){prefs.paper=b.dataset.paper;persist('prefs',prefs);$('.reader').dataset.paper=prefs.paper;showSettings();return}switch(b.dataset.action){case'fullscreen':setImmersive(!immersive);break;case'translate':ensureTranslation(true);break;case'previous-page':turnPage(-1);break;case'next-page':turnPage(1);break;case'export-article':openExport();break;case'close-export':$('.export-panel')?.remove();break;case'pdf':exportArticle('pdf');break;case'markdown':exportArticle('md');break;case'refresh':refresh(true);break;case'theme':prefs.theme=prefs.theme==='dark'?'light':'dark';persist('prefs',prefs);applyPrefs();render();break;case'more':limit+=15;{const y=scrollY;render();window.scrollTo(0,y)}break;case'back':back();break;case'settings':settings=!settings;showSettings();break;case'read':history[active.id]=active;persist('history',history);progress[active.id]={...progress[active.id],read:!progress[active.id]?.read};persist('progress',progress);b.textContent=progress[active.id].read?'✓ Marcado como lido':'Marcar como lido';break;case'clear':query='';category='all';collectionFilter='all';render();break;case'feed':view='feed';render();break;case'export':exportData();break}});
 document.addEventListener('input',e=>{if(e.target.id==='search'){const start=e.target.selectionStart;query=e.target.value;render();$('#search').focus();$('#search').setSelectionRange(start,start)}if(e.target.id==='font-size'){prefs.size=Number(e.target.value);applyPrefs();$('#font-size-value').textContent=prefs.size;persist('prefs',prefs)}});
-document.addEventListener('change',e=>{if(e.target.id==='daily-goal'){prefs.dailyGoal=Math.max(1,Math.min(180,Number(e.target.value)||20));persist('prefs',prefs);render()}if(e.target.id==='font-size'&&active&&prefs.readingMode==='book'){mapBookFraction(stableFraction);renderReader();$('#font-size')?.focus()}if(e.target.id==='collection'){collectionFilter=e.target.value;limit=15;render()}if(e.target.id==='sort'){sort=e.target.value;render()}if(e.target.id==='font-family'){prefs.font=e.target.value;persist('prefs',prefs);applyPrefs()}if(e.target.id==='reading-mode'){setReadingMode(e.target.value)}if(e.target.id==='page-motion'){prefs.pageMotion=e.target.checked;persist('prefs',prefs)}if(e.target.id==='auto-translate'){prefs.autoTranslate=e.target.checked;persist('prefs',prefs);if(prefs.autoTranslate){settings=false;ensureTranslation(false)}else{translated=false;renderReader()}}});
+document.addEventListener('change',e=>{if(e.target.matches('.area-select')){area=e.target.value;limit=15;render();return}if(e.target.id==='daily-goal'){prefs.dailyGoal=Math.max(1,Math.min(180,Number(e.target.value)||20));persist('prefs',prefs);render()}if(e.target.id==='font-size'&&active&&prefs.readingMode==='book'){mapBookFraction(stableFraction);renderReader();$('#font-size')?.focus()}if(e.target.id==='collection'){collectionFilter=e.target.value;limit=15;render()}if(e.target.id==='sort'){sort=e.target.value;render()}if(e.target.id==='font-family'){prefs.font=e.target.value;persist('prefs',prefs);applyPrefs()}if(e.target.id==='reading-mode'){setReadingMode(e.target.value)}if(e.target.id==='page-motion'){prefs.pageMotion=e.target.checked;persist('prefs',prefs)}if(e.target.id==='auto-translate'){prefs.autoTranslate=e.target.checked;persist('prefs',prefs);if(prefs.autoTranslate){settings=false;ensureTranslation(false)}else{translated=false;renderReader()}}});
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||$('dialog[open]'))return;if(active&&!settings&&e.key==='ArrowRight'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();turnPage(1)}if(active&&!settings&&e.key==='ArrowLeft'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();turnPage(-1)}if(e.key==='Escape'){if($('.export-panel')){$('.export-panel').remove();return}if(immersive){setImmersive(false);return}if(settings){settings=false;showSettings();($('.immersive-controls .aa')||$('.aa'))?.focus()}else if(active)back()}});
 window.addEventListener('scroll',()=>updateProgress(),{passive:true});window.addEventListener('pagehide',()=>persist('progress',progress));window.addEventListener('online',()=>refresh());
 function preparePreviews(items){
@@ -349,7 +471,7 @@ function modal(title,body){
  d.addEventListener('close',()=>d.remove())
  document.body.append(d);d.showModal();return d
 }
-function resetSession(){region='all';
+function resetSession(){region='all';area='';
  prefs={autoTranslate:true,readingMode:'book',dailyGoal:20,theme:'light',paper:'sepia',size:21,font:'serif',...load('prefs',{})}
  progress=load('progress',{});library=hydrate(load('library',{}));history=hydrate(load('history',{}))
  readingTime=load('reading-time',{totalSeconds:0,daily:{}})
