@@ -27,7 +27,7 @@ const safeLink=s=>{try{const u=new URL(s);return /^https?:$/.test(u.protocol)?es
 function toast(t){$('#toast').textContent=t;$('#toast').style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('#toast').style.display='none',3500)}
 function applyPrefs(){document.body.dataset.theme=prefs.theme;document.documentElement.style.setProperty('--reader-size',prefs.size+'px');document.documentElement.style.setProperty('--reader-font',prefs.font==='sans'?'system-ui, sans-serif':"Georgia, 'Times New Roman', serif")}
 applyPrefs();
-installReader({get byline(){return /Global Voices/i.test(active?.source||'')?(active.author||active.source)+' ↗':''},get machine(){return !!active&&translated&&readingArticle().translationProvider==='google'},get prefs(){return prefs}, persist, currentFraction, mapBookFraction, renderReader, restoreScroll, jump:index=>{stableFraction=index/lastPageCount;pageIndex=index;settings=false;renderReader();window.scrollTo(0,0)}});
+installReader({get byline(){return active?.paper?active.university:/Global Voices/i.test(active?.source||'')?(active.author||active.source)+' ↗':''},get machine(){return !!active&&translated&&readingArticle().translationProvider==='google'},get prefs(){return prefs}, persist, currentFraction, mapBookFraction, renderReader, restoreScroll, jump:index=>{stableFraction=index/lastPageCount;pageIndex=index;settings=false;renderReader();window.scrollTo(0,0)}});
 
 const navButton=(v,n,t)=>`<button data-nav="${v}" class="${view===v?'active':''}">${icon(n)}<span>${t}</span>${v==='saved'?`<span class="count">${Object.keys(library).length}</span>`:''}</button>`;
 function nav(includeSources=true){return navButton('feed','feed','Início')+navButton('library','book','Biblioteca')+(includeSources?navButton('categories','spark','Categorias'):'')+navButton('saved','save','Salvos')+(includeSources?navButton('sources','settings','Fontes e ajustes'):'')}
@@ -81,7 +81,7 @@ function card(a,featured=false){
  <button class="article-open" data-open="${esc(a.id)}"><h2>${esc(titleOf(a))}</h2></button>
  <div class="article-byline">${esc(a.paper?a.university+' · '+a.source:a.editorial?'Análise Fólio · '+a.country+' · '+a.source:(a.country?a.country+' · ':'')+author+a.source)}${a.publishedAt?' · '+date(a.publishedAt):''}</div>
  <p class="summary">${esc(excerpt(a))}</p>${a.paper?paperDetails(a):''}</div>
- <div class="story-actions">${interactions(a)}<button class="primary start-reading" data-open="${esc(a.id)}">${a.paper?(p.paperPage>1?'Continuar PDF':'Ler PDF'):!open?'Ver prévia':p.read?'Reler':p.started?'Continuar':'Ler artigo'} ${icon('arrow')}</button></div></article>`
+ <div class="story-actions">${interactions(a)}<button class="primary start-reading" data-open="${esc(a.id)}">${!open?'Ver prévia':p.read?'Reler':p.started?'Continuar':'Ler artigo'} ${icon('arrow')}</button></div></article>`
 }
 function categoriesView(){
  return '<div class="categories-grid">'+[...subjects(),['open','Artigos completos'],['short','Até 5 minutos']].map(([k,label])=>{
@@ -135,17 +135,26 @@ function paperViewer(a,fromText=false){
   pt:fromText?translated:prefs.autoTranslate,page:progress[id]?.paperPage||1,
   onPage(n){
    const p=progress[id]||{}
-   progress[id]={...p,started:true,paperPage:n,updatedAt:new Date().toISOString(),percent:n/a.pages*100,anchorFraction:(n-1)/a.pages}
+   progress[id]={...p,paperPage:n}
    persist('progress',progress)
   },
   onDone(){paperReading=null;if(!fromText){render();window.scrollTo(0,start)}},
-  onText(pt){if(!fromText)openArticle(id,true,pt);else{translated=pt&&!!a.localized;mapBookFraction(progress[id]?.anchorFraction||0);renderReader();if(prefs.readingMode==='scroll')restoreScroll(stableFraction)}}
+  onText(pt){if(!fromText)openArticle(id,true,pt);else if(translated!==!!(pt&&a.localized)){const fraction=currentFraction();translated=pt&&!!a.localized;mapBookFraction(fraction);renderReader();if(prefs.readingMode==='scroll')restoreScroll(fraction)}}
  })
 }
+let opening=0
 async function openArticle(id,textMode=false,pt=prefs.autoTranslate){$('#toast').style.display='none';
- const a=find(id);if(!a)return;if(a.paper&&!textMode)return paperViewer(a);
+ const a=find(id);if(!a)return;
+ const request=++opening
  if(a.daily&&!a.loaded){
-   try{await loadText(a)}catch{toast('Conecte-se para abrir o texto pela primeira vez.');return}
+   const timer=setTimeout(()=>toast('Preparando a leitura…'),350)
+   try{await loadText(a)}
+   catch{
+     if(request!==opening)return
+     if(!textMode)return paperViewer(a)
+     toast('Conecte-se para abrir o texto pela primeira vez.');return
+   }finally{clearTimeout(timer);if(request===opening&&!textMode)$('#toast').style.display='none'}
+   if(request!==opening)return
  }
  history[id]=a;persist('history',history);progress[id]={...progress[id],started:true,updatedAt:new Date().toISOString()};persist('progress',progress);scrollBefore=window.scrollY;active=a;translationGeneration++;last=id;persist('last',last);settings=false;translationError='';translationBusy=false;
  translated=canTranslate(a)&&pt&&Boolean(a.localized||translations[a.id]);
@@ -179,14 +188,64 @@ async function ensureTranslation(userGesture=true){
  catch(e){if(generation===translationGeneration&&active?.id===article.id)translationError=e.message||'Não foi possível traduzir agora. O original continua disponível.'}
  finally{if(generation===translationGeneration){translationBusy=false;if(active?.id===article.id){const f=currentFraction();renderReader();if(f&&prefs.readingMode==='scroll')restoreScroll(f)}}}
 }
-function turnPage(direction){if((direction<0&&pageIndex===0)||(direction>0&&pageIndex+(innerWidth>=900?2:1)>=lastPageCount))return;if(!active||prefs.readingMode!=='book')return;const a=readingArticle(),pages=paginateBlocks([{type:'heading',text:a.title},...articleBlocks(a)],prefs.size,innerWidth<900,immersive),spread=innerWidth>=900?2:1;pageIndex=Math.max(0,Math.min(pages.length-1,pageIndex+direction*spread));stableFraction=pageIndex/pages.length;progress[active.id]={...progress[active.id],pageIndex,anchorFraction:stableFraction,percent:Math.min(100,(pageIndex+spread)/pages.length*100),updatedAt:new Date().toISOString()};persist('progress',progress);renderReader();window.scrollTo(0,0)}
+// Render first, then turn the old sheet over the new one. Navigation never waits on a timer.
+function animateLeaf(previous,direction){
+ if(prefs.pageMotion===false||matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return
+ queueMicrotask(()=>{
+  const spread=document.querySelector('#app .reader .book-pages')
+  if(!spread)return
+  const current=[...spread.children]
+  const double=current.length===2, forward=direction>0
+  const from=double&&forward?1:0, to=double?1-from:0
+  if(!previous[from]||!current[to])return
+  const duration=double?170:255
+  function oldAt(i){
+    const before=previous[i],target=current[i]
+    before.inert=true
+    before.setAttribute('aria-hidden','true')
+    before.classList.add('turn-copy')
+    Object.assign(before.style,{position:'absolute',top:target.offsetTop+'px',left:target.offsetLeft+'px',width:target.offsetWidth+'px',height:target.offsetHeight+'px',pointerEvents:'none',zIndex:3})
+    spread.append(before)
+    return before
+  }
+  const leaf=oldAt(from),under=double?oldAt(to):null
+  const clean=()=>{leaf.remove();under?.remove()}
+  function fold(el,angle,origin,enter){
+   const flat={transformOrigin:origin+' center',transform:'perspective(1800px) rotateY(0deg)',filter:'brightness(1)'}
+   const edge={transformOrigin:origin+' center',transform:'perspective(1800px) rotateY('+angle+'deg)',filter:'brightness(.85)',boxShadow:'0 5px 20px #170c0544'}
+   return el.animate(enter?[edge,flat]:[flat,edge],{
+    duration,delay:enter&&double?duration:0,fill:enter?'backwards':'forwards',
+    easing:enter?'cubic-bezier(.18,.52,.43,1)':double?'cubic-bezier(.42,0,.78,.52)':'cubic-bezier(.25,.1,.25,1)'
+   })
+  }
+  if(double||forward)fold(leaf,forward?-89:89,forward?'left':'right',false).finished.then(clean,clean)
+  if(double||!forward){
+    const incoming=current[to]
+    if(!double)incoming.classList.add('turn-return')
+    const arrival=fold(incoming,double&&forward?89:-89,double&&forward?'right':'left',true)
+    if(!double)arrival.finished.then(()=>{clean();incoming.classList.remove('turn-return')},clean)
+  }
+ })
+}
+
+function turnPage(direction){if((direction<0&&pageIndex===0)||(direction>0&&pageIndex+(innerWidth>=900?2:1)>=lastPageCount))return;if(!active||prefs.readingMode!=='book')return;const a=readingArticle(),pages=paginateBlocks([{type:'heading',text:a.title},...articleBlocks(a)],prefs.size,innerWidth<900,immersive),spread=innerWidth>=900?2:1;const previous=[...document.querySelectorAll('#app .book-pages>.book-sheet:not(.turn-copy)')];pageIndex=Math.max(0,Math.min(pages.length-1,pageIndex+direction*spread));stableFraction=pageIndex/pages.length;progress[active.id]={...progress[active.id],pageIndex,anchorFraction:stableFraction,percent:Math.min(100,(pageIndex+spread)/pages.length*100),updatedAt:new Date().toISOString()};persist('progress',progress);renderReader();animateLeaf(previous,direction);window.scrollTo(0,0)}
 function openExport(){if(!active||!hasOpenRights(active))return toast('Exportação disponível para leituras com licença verificada.');let panel=$('.export-panel');if(panel){panel.remove();return}panel=document.createElement('aside');panel.className='settings export-panel';panel.setAttribute('aria-label','Exportar leitura');panel.innerHTML='<button class="icon-btn close" data-action="close-export" aria-label="Fechar exportação">'+icon('close')+'</button><h2>Exportar artigo</h2><p>O arquivo inclui autoria, fonte e créditos aplicáveis.</p><button class="primary" data-action="pdf">Salvar em PDF</button><button class="more" data-action="markdown">Exportar Markdown</button>';$('#app').append(panel)}
+function readingBlocks(text,pt){
+ const parts=text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)
+ const start=parts.slice(0,32).findIndex(x=>/^(abstract|resumo)\s*[:.—-]?$/i.test(x))
+ return parts.slice(Math.max(start,0)).map(x=>{
+   if(/^(abstract|resumo)\s*[:.—-]?$/i.test(x))return {type:'heading',text:pt||/^resumo/i.test(x)?'Resumo':'Abstract'}
+   const heading=x.length<100&&/^(?:\d+(?:\.\d+)*[.)]\s+[A-ZÀ-Ú]|references$|referências(?: bibliográficas)?$|conclusões$|introdução$)/i.test(x)
+   return {type:heading?'heading':'paragraph',text:x}
+ })
+}
 async function loadText(a){
  const r=await fetch('./papers/'+a.paper+'.json')
  if(!r.ok)throw Error()
  const body=await r.json()
  a.content=body.content
- if(a.localized)a.localized.content=body.translated
+ a.blocks=readingBlocks(body.content,false)
+ if(a.localized){a.localized.content=body.translated;a.localized.blocks=readingBlocks(body.translated,true)}
  a.loaded=true
 }
 async function exportArticle(format,original=active,a=readingArticle(),translatedNow=translated){
@@ -202,7 +261,7 @@ async function exportArticle(format,original=active,a=readingArticle(),translate
  else {const old=$('#print-document');old?.remove();const doc=document.createElement('section');doc.id='print-document';doc.innerHTML=html;document.body.append(doc);window.print();}}
  catch(e){toast(e.message||'Não foi possível exportar.')}$('.export-panel')?.remove();
 }
-function showSettings(){document.querySelectorAll('.aa').forEach(b=>b.setAttribute('aria-expanded',String(settings)));const old=$('.settings');if(old)old.remove();if(!settings)return;const panel=document.createElement('aside');panel.className='settings';panel.setAttribute('aria-label','Ajustes de leitura');panel.innerHTML=`<button class="icon-btn close" data-action="settings" aria-label="Fechar ajustes">${icon('close')}</button><h2>Ajustes de leitura</h2><label for="font-size">Tamanho da fonte · <span id="font-size-value">${prefs.size}</span> px</label><input id="font-size" type="range" min="16" max="28" value="${prefs.size}"><label for="font-family">Tipografia</label><select id="font-family"><option value="serif" ${prefs.font==='serif'?'selected':''}>Serifada · Livro</option><option value="sans" ${prefs.font==='sans'?'selected':''}>Sem serifa · Essencial</option></select><label for="reading-mode">Modo de leitura</label><select id="reading-mode"><option value="book" ${prefs.readingMode==='book'?'selected':''}>Livro · páginas</option><option value="scroll" ${prefs.readingMode==='scroll'?'selected':''}>Rolagem contínua</option></select><label><input id="auto-translate" type="checkbox" ${prefs.autoTranslate?'checked':''}> Traduzir automaticamente para português</label><label>Cor do papel</label><div class="tabs">${[['light','Claro'],['sepia','Papel'],['dark','Escuro']].map(([k,n])=>`<button data-paper="${k}" class="${prefs.paper===k?'active':''}" aria-pressed="${prefs.paper===k}">${n}</button>`).join('')}</div><p>Em artigos científicos, use PDF para consultar figuras, tabelas e equações na íntegra. A tradução local pode exigir um download no primeiro uso.</p>`;$('#app').append(panel)}
+function showSettings(){document.querySelectorAll('.aa').forEach(b=>b.setAttribute('aria-expanded',String(settings)));const old=$('.settings');if(old)old.remove();if(!settings)return;const panel=document.createElement('aside');panel.className='settings';panel.setAttribute('aria-label','Ajustes de leitura');panel.innerHTML=`<button class="icon-btn close" data-action="settings" aria-label="Fechar ajustes">${icon('close')}</button><h2>Ajustes de leitura</h2><label for="font-size">Tamanho da fonte · <span id="font-size-value">${prefs.size}</span> px</label><input id="font-size" type="range" min="16" max="28" value="${prefs.size}"><label for="font-family">Tipografia</label><select id="font-family"><option value="serif" ${prefs.font==='serif'?'selected':''}>Serifada · Livro</option><option value="sans" ${prefs.font==='sans'?'selected':''}>Sem serifa · Essencial</option></select><label for="reading-mode">Modo de leitura</label><select id="reading-mode"><option value="book" ${prefs.readingMode==='book'?'selected':''}>Livro · páginas</option><option value="scroll" ${prefs.readingMode==='scroll'?'selected':''}>Rolagem contínua</option></select><label class="turn-option"><input id="page-motion" type="checkbox" ${prefs.pageMotion!==false?'checked':''}> Animar virada de página</label><label><input id="auto-translate" type="checkbox" ${prefs.autoTranslate?'checked':''}> Traduzir automaticamente para português</label><label>Cor do papel</label><div class="tabs">${[['light','Claro'],['sepia','Papel'],['dark','Escuro']].map(([k,n])=>`<button data-paper="${k}" class="${prefs.paper===k?'active':''}" aria-pressed="${prefs.paper===k}">${n}</button>`).join('')}</div><p>Em artigos científicos, use PDF para consultar figuras, tabelas e equações na íntegra. A tradução local pode exigir um download no primeiro uso.</p>`;$('#app').append(panel)}
 function save(id){const a=find(id);if(!a)return;if(library[id]){const next={...library};delete next[id];if(persist('library',next)){library=next;toast('Artigo removido dos salvos.')}}else{const next={...library,[id]:a};if(persist('library',next)){library=next;toast('Artigo salvo.')}}if(active){document.querySelectorAll('[data-save]').forEach(b=>{b.classList.toggle('saved',Boolean(library[id]));b.setAttribute('aria-pressed',Boolean(library[id]));b.setAttribute('aria-label',library[id]?'Remover dos salvos':'Salvar artigo')})}else render()}
 let bundled=[],installPrompt
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
@@ -233,7 +292,7 @@ function back(){persist('progress',progress);if(immersive)exitFullscreenPlatform
 function exportData(){const references=items=>Object.fromEntries(Object.entries(items).map(([id,a])=>[id,{title:a.title,url:a.url,author:a.author,source:a.source}]));const json=JSON.stringify({version:4,library:references(library),history:references(history),progress,prefs,readingTime},null,2);if(isAndroid()){nativeCall('exportArticle',['Folio biblioteca',json,'json']).then(()=>toast('Biblioteca exportada.')).catch(e=>toast(e.message));return}const blob=new Blob([json],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='folio-biblioteca.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Biblioteca exportada como JSON.')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.paperView&&active?.paper)return paperViewer(active,true);if(b.dataset.pdf){const article=find(b.dataset.pdf);if(article?.paper)downloadPaper(article,true).then(()=>{if(isAndroid())toast('PDF salvo.')}).catch(e=>toast(e.message));return}if(b.dataset.region){region=b.dataset.region;limit=15;render();return}if(b.dataset.nav||b.dataset.category||b.dataset.discover||b.dataset.action==='clear')region='all';if(b.dataset.save)return save(b.dataset.save);if(b.dataset.open)return openArticle(b.dataset.open);if(b.dataset.libraryTab||b.dataset.shelf){view='library';query='';category='all';collectionFilter='all';libraryTab=b.dataset.libraryTab||b.dataset.shelf;render();return}if(b.dataset.collection){collectionFilter=collectionFilter===b.dataset.collection?'all':b.dataset.collection;render();return}if(b.dataset.discover){view='feed';category=Object.keys(topics).includes(b.dataset.discover)?b.dataset.discover:'all';collectionFilter=category==='mechanical'?'papers':['open','short'].includes(b.dataset.discover)?b.dataset.discover:'all';query='';render();window.scrollTo(0,0);return}if(b.dataset.uiTheme){prefs.theme=b.dataset.uiTheme;persist('prefs',prefs);applyPrefs();render();return}if(b.dataset.readerMode)return setReadingMode(b.dataset.readerMode);if(b.dataset.nav){$('#toast').style.display='none';collectionFilter='all';libraryTab='all';view=b.dataset.nav;query='';category='all';limit=15;render();window.scrollTo(0,0);return}if(b.dataset.category){category=b.dataset.category;collectionFilter=category==='mechanical'?'papers':'all';limit=15;render();return}if(b.dataset.paper){prefs.paper=b.dataset.paper;persist('prefs',prefs);$('.reader').dataset.paper=prefs.paper;showSettings();return}switch(b.dataset.action){case'fullscreen':setImmersive(!immersive);break;case'translate':ensureTranslation(true);break;case'previous-page':turnPage(-1);break;case'next-page':turnPage(1);break;case'export-article':openExport();break;case'close-export':$('.export-panel')?.remove();break;case'pdf':exportArticle('pdf');break;case'markdown':exportArticle('md');break;case'refresh':refresh(true);break;case'theme':prefs.theme=prefs.theme==='dark'?'light':'dark';persist('prefs',prefs);applyPrefs();render();break;case'more':limit+=15;{const y=scrollY;render();window.scrollTo(0,y)}break;case'back':back();break;case'settings':settings=!settings;showSettings();break;case'read':history[active.id]=active;persist('history',history);progress[active.id]={...progress[active.id],read:!progress[active.id]?.read};persist('progress',progress);b.textContent=progress[active.id].read?'✓ Marcado como lido':'Marcar como lido';break;case'clear':query='';category='all';collectionFilter='all';render();break;case'feed':view='feed';render();break;case'export':exportData();break}});
 document.addEventListener('input',e=>{if(e.target.id==='search'){const start=e.target.selectionStart;query=e.target.value;render();$('#search').focus();$('#search').setSelectionRange(start,start)}if(e.target.id==='font-size'){prefs.size=Number(e.target.value);applyPrefs();$('#font-size-value').textContent=prefs.size;persist('prefs',prefs)}});
-document.addEventListener('change',e=>{if(e.target.id==='daily-goal'){prefs.dailyGoal=Math.max(1,Math.min(180,Number(e.target.value)||20));persist('prefs',prefs);render()}if(e.target.id==='font-size'&&active&&prefs.readingMode==='book'){mapBookFraction(stableFraction);renderReader();$('#font-size')?.focus()}if(e.target.id==='collection'){collectionFilter=e.target.value;limit=15;render()}if(e.target.id==='sort'){sort=e.target.value;render()}if(e.target.id==='font-family'){prefs.font=e.target.value;persist('prefs',prefs);applyPrefs()}if(e.target.id==='reading-mode'){setReadingMode(e.target.value)}if(e.target.id==='auto-translate'){prefs.autoTranslate=e.target.checked;persist('prefs',prefs);if(prefs.autoTranslate){settings=false;ensureTranslation(false)}else{translated=false;renderReader()}}});
+document.addEventListener('change',e=>{if(e.target.id==='daily-goal'){prefs.dailyGoal=Math.max(1,Math.min(180,Number(e.target.value)||20));persist('prefs',prefs);render()}if(e.target.id==='font-size'&&active&&prefs.readingMode==='book'){mapBookFraction(stableFraction);renderReader();$('#font-size')?.focus()}if(e.target.id==='collection'){collectionFilter=e.target.value;limit=15;render()}if(e.target.id==='sort'){sort=e.target.value;render()}if(e.target.id==='font-family'){prefs.font=e.target.value;persist('prefs',prefs);applyPrefs()}if(e.target.id==='reading-mode'){setReadingMode(e.target.value)}if(e.target.id==='page-motion'){prefs.pageMotion=e.target.checked;persist('prefs',prefs)}if(e.target.id==='auto-translate'){prefs.autoTranslate=e.target.checked;persist('prefs',prefs);if(prefs.autoTranslate){settings=false;ensureTranslation(false)}else{translated=false;renderReader()}}});
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||$('dialog[open]'))return;if(active&&!settings&&e.key==='ArrowRight'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();turnPage(1)}if(active&&!settings&&e.key==='ArrowLeft'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();turnPage(-1)}if(e.key==='Escape'){if($('.export-panel')){$('.export-panel').remove();return}if(immersive){setImmersive(false);return}if(settings){settings=false;showSettings();($('.immersive-controls .aa')||$('.aa'))?.focus()}else if(active)back()}});
 window.addEventListener('scroll',()=>updateProgress(),{passive:true});window.addEventListener('pagehide',()=>persist('progress',progress));window.addEventListener('online',()=>refresh());
 function preparePreviews(items){

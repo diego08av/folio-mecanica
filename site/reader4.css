@@ -234,10 +234,7 @@
   .reader .book-running-head{display:none}
   .reader .book-pages .book-sheet .reader-body{min-height:100%}
 }
-@media(prefers-reduced-motion:no-preference){
-  .reader:not(.r4-probe) .book-pages .reader-body{animation:r4-ink .17s ease-out}
-  @keyframes r4-ink{from{opacity:.74}to{opacity:1}}
-}
+
 /* Keep the notes panel below the book. Its shortcut lives beside Back. */
 .reader.book-mode .reader-attribution{margin-top:38px}
 .reader .reader-bar .r4-tool[data-r4=about],.reader .reader-attribution [data-r4=top]{
@@ -269,3 +266,8 @@
   overflow-wrap:anywhere
 }
 .reader .reader-content .r4-byline{font-size:15px}
+
+.reader .book-pages>.turn-copy{overflow:hidden;backface-visibility:hidden}
+.reader .book-pages>.turn-return{position:relative;z-index:4}
+.settings .turn-option{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:38px}
+.settings #page-motion{width:18px;height:18px;margin:0;accent-color:var(--accent)}
