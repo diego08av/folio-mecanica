@@ -214,7 +214,7 @@ function animateLeaf(previous,direction){
    const flat={transformOrigin:origin+' center',transform:'perspective(1800px) rotateY(0deg)',filter:'brightness(1)'}
    const edge={transformOrigin:origin+' center',transform:'perspective(1800px) rotateY('+angle+'deg)',filter:'brightness(.85)',boxShadow:'0 5px 20px #170c0544'}
    return el.animate(enter?[edge,flat]:[flat,edge],{
-    duration,delay:enter&&double?duration:0,fill:enter?'backwards':'forwards',
+    duration,delay:enter&&double?duration:0,fill:enter?'none':'forwards',
     easing:enter?'cubic-bezier(.18,.52,.43,1)':double?'cubic-bezier(.42,0,.78,.52)':'cubic-bezier(.25,.1,.25,1)'
    })
   }
